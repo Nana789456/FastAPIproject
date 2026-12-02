@@ -26,7 +26,7 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:
         raise credentials_exception
 
     with UnitOfWork() as uow:
-        user = uow.user.get_by_login(login)
+        user = uow.user.get_by_login(login, with_role=True)
         if user is None:
             raise credentials_exception
         uow.session.expunge(user)

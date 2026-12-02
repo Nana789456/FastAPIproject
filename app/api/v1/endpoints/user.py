@@ -75,9 +75,20 @@ async def logout(
         samesite="strict",
     )
 
+@router.post("/make-author", response_model=UserResponse)
+async def make_author(
+    user_login: str,
+):
+    user = service.make_author(user_login)
+    return user
 
 @router.get("/me", response_model=UserResponse)
 async def read_current_user(
     current_user: Annotated[User, Depends(get_current_user)],
-):
-    return current_user
+) -> UserResponse:
+    return UserResponse(
+        login=current_user.login,
+        name=current_user.name,
+        surname=current_user.surname,
+        role_name=current_user.role.name,
+    )

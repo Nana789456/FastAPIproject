@@ -38,6 +38,14 @@ def upgrade() -> None:
             {
                 'name': 'user',
                 'description': 'Пользователь'
+            },
+                        {
+                'name': 'author',
+                'description': 'Автор'
+            },
+                        {
+                'name': 'admin',
+                'description': 'Администратор'
             }
         ]
     )

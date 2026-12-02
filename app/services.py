@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.crud import _delete_file, _store_video_file, build_video_file_response
 from app.config import settings
 from app.models import Course, Video, User, Role, RefreshToken
-from app.schemas import Token
+from app.schemas import Token, UserResponse
 from app.security import (
     create_access_token,
     create_refresh_token,
@@ -187,22 +187,39 @@ class UserService:
     def __init__(self, uow_factory=UnitOfWork):
         self.uow_factory = uow_factory
 
-    def create(self, obj_in):
+    def create(self, obj_in) -> UserResponse:
         try:
             with self.uow_factory() as uow:
-                if uow.user is None or uow.session is None:
+                if uow.user is None or uow.video is None or uow.role is None:
                     raise RuntimeError("UoW не инициализирован")
+
+                role = uow.role.get_by_name("user")
+                if role is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                        detail="Базовая роль 'user' не найдена. Проверьте миграции БД.",
+                    )
 
                 videos: list[Video] = uow.video.get_introductory()
                 videos_names = json.dumps([video.title for video in videos], ensure_ascii=False)
 
                 user_data = obj_in.model_dump(exclude={"password"})
                 user_data["accessible_videos"] = videos_names
-                user = User(**user_data, hashed_password=hash_password(obj_in.password))
+
+                user = User(
+                    **user_data,
+                    role_id=role.id,
+                    hashed_password=hash_password(obj_in.password),
+                )
+                
                 uow.user.add(user)
                 uow.commit()
-                uow.session.refresh(user)
-                return user
+                return UserResponse(
+                    login=user.login,
+                    name=user.name,
+                    surname=user.surname,
+                    role_name=role.name,
+                )
         except HTTPException:
             raise
         except IntegrityError:
@@ -284,6 +301,32 @@ class UserService:
 
             uow.refresh_tokens.revoke(stored.id, datetime.now(timezone.utc))
             uow.commit()
+
+    def make_author(self, login):
+        with self.uow_factory() as uow:
+            user = uow.user.get_by_login(login)
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Пользователя с таким логином нет",
+                )
+            role = uow.role.get_by_name("author")
+            if not role:
+                raise HTTPException(status_code=500, detail="Роль 'author' не найдена")
+                
+            user.role_id = role.id
+
+            uow.commit()
+
+            return UserResponse(
+                login=user.login,
+                name=user.name,
+                surname=user.surname,
+                role_name=user.role.name
+            )
+    
+    def make_admin(self):
+        pass
 
     @staticmethod
     def _issue_tokens(uow: UnitOfWork, user: User) -> tuple[Token, str]:

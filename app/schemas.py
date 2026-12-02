@@ -40,6 +40,7 @@ class UserResponse(BaseModel):
     login: str
     name: str | None
     surname: str | None
+    role_name: str
 
     model_config = {"from_attributes": True}
 
