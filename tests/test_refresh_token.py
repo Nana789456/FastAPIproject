@@ -16,6 +16,7 @@ def test_refresh_returns_new_access_token(logged_in_client):
     )
     assert me.status_code == 200
     assert me.json()["login"] == "user1"
+    assert me.json()["role_name"] == "user"
 
 
 def test_old_refresh_token_is_rejected_after_rotation(logged_in_client):

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import Course, Video, User, Role, RefreshToken
 
@@ -69,8 +69,10 @@ class UserRepository:
         self.session.add(obj)
         return obj
 
-    def get_by_login(self, login: str) -> User | None:
+    def get_by_login(self, login: str, *, with_role: bool = False) -> User | None:
         stmt = select(User).where(User.login == login)
+        if with_role:
+            stmt = stmt.options(joinedload(User.role))
         return self.session.execute(stmt).scalar_one_or_none()
 
     def get_by_id(self, user_id: int) -> User | None:
