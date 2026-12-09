@@ -325,8 +325,29 @@ class UserService:
                 role_name=user.role.name
             )
     
-    def make_admin(self):
-        pass
+    def make_admin(self,login):
+         with self.uow_factory() as uow:
+                    user = uow.user.get_by_login(login)
+                    if not user:
+                        raise HTTPException(
+                            status_code=status.HTTP_404_NOT_FOUND,
+                            detail="Пользователя с таким логином нет",
+                        )
+                    role = uow.role.get_by_name("admin")
+                    if not role:
+                        raise HTTPException(status_code=500, detail="Роль 'admin' не найдена")
+                        
+                    user.role_id = role.id
+        
+                    uow.commit()
+        
+                    return UserResponse(
+                        login=user.login,
+                        name=user.name,
+                        surname=user.surname,
+                        role_name="admin"
+                    )
+
 
     @staticmethod
     def _issue_tokens(uow: UnitOfWork, user: User) -> tuple[Token, str]:

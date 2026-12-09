@@ -82,6 +82,13 @@ async def make_author(
     user = service.make_author(user_login)
     return user
 
+@router.post("/make-admin", response_model=UserResponse)
+async def make_admin(
+    user_login: str,
+):
+    user = service.make_admin(user_login)
+    return user
+
 @router.get("/me", response_model=UserResponse)
 async def read_current_user(
     current_user: Annotated[User, Depends(get_current_user)],
