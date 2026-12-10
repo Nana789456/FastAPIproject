@@ -2,7 +2,7 @@ from fastapi import APIRouter, Cookie, Depends, File, Form, Query, Response, Upl
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.config import settings
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, require_admin
 from app.models import User
 from app.schemas import Token, UserCreate, UserResponse
 from app.services import UserService
@@ -75,14 +75,26 @@ async def logout(
         samesite="strict",
     )
 
-@router.post("/make-author", response_model=UserResponse)
+@router.post(
+        "/make-author", 
+        dependencies=[Depends(require_admin)], 
+        response_model=UserResponse,
+        summary="Панель администратора",
+        description="⚠️ Доступно **только** пользователям с ролью admin." 
+    )
 async def make_author(
     user_login: str,
 ):
     user = service.make_author(user_login)
     return user
 
-@router.post("/make-admin", response_model=UserResponse)
+@router.post(
+        "/make-admin", 
+        dependencies=[Depends(require_admin)], 
+        response_model=UserResponse,
+        summary="Панель администратора",
+        description="⚠️ Доступно **только** пользователям с ролью admin." 
+    )
 async def make_admin(
     user_login: str,
 ):
