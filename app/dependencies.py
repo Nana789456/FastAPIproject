@@ -31,3 +31,13 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> User:
             raise credentials_exception
         uow.session.expunge(user)
         return user
+
+def require_admin(
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> None:
+    
+    if current_user.role.name != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="На данное действие есть права только у администратора",
+        )
