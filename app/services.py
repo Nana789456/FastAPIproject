@@ -304,12 +304,19 @@ class UserService:
 
     def make_author(self, login):
         with self.uow_factory() as uow:
-            user = uow.user.get_by_login(login)
+            user = uow.user.get_by_login(login, with_role=True)
             if not user:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Пользователя с таким логином нет",
                 )
+
+            if user.role.name == "admin":
+                 raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Администратора нельзя понизить до автора",
+                )
+            
             role = uow.role.get_by_name("author")
             if not role:
                 raise HTTPException(status_code=500, detail="Роль 'author' не найдена")
